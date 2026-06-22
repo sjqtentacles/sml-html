@@ -66,10 +66,24 @@ val SAFE = render (void "input" [("value", "\"><script>")])
 make test        # MLton
 make test-poly   # Poly/ML
 make all-tests   # both
+make example     # build + run the demo
 ```
 
 **18 deterministic checks** (incl. XSS escaping vectors), green under both
 compilers.
+
+## Demo
+
+[`examples/demo.sml`](examples/demo.sml) builds a small fixed element tree and
+renders a full document, showing automatic escaping of text and attribute
+values. Rendering is a pure function of the tree, so the output is identical on
+every run and on both compilers. Run it with:
+
+```
+$ make example
+<!DOCTYPE html>
+<html lang="en"><head><title>Demo &amp; Friends</title></head><body><h1 class="main">Hello &amp; welcome</h1><p>1 &lt; 2 and &quot;quoted&quot; text is escaped</p><ul><li>one</li><li>two</li></ul><img src="/logo.png" alt="the logo"><a href="/next?x=1&amp;y=2">next page</a></body></html>
+```
 
 ## Installation
 
