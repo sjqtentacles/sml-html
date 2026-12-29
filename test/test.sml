@@ -100,14 +100,17 @@ struct
       val () = checkString "attributes still escaped"
                  ("<script src=\"a?b&amp;c\"></script>", out (el "script" [("src", "a?b&c")] []))
       val () = checkString "end tag in script"
-                 ("INVALID", out (el "script" [] [text "x = '</script><img>'"]))
+                 ("<script>x = &#x27;&lt;/script&gt;&lt;img&gt;&#x27;</script>",
+                  out (el "script" [] [text "x = '</script><img>'"]))
       val () = checkString "end tag, other case"
-                 ("INVALID", out (el "style" [] [text "</StYlE >"]))
+                 ("<style>&lt;/StYlE &gt;</style>", out (el "style" [] [text "</StYlE >"]))
       val () = checkString "end tag, upper-case element"
-                 ("INVALID", out (el "STYLE" [] [text "</style>"]))
+                 ("<STYLE>&lt;/style&gt;</STYLE>", out (el "STYLE" [] [text "</style>"]))
       val () = checkString "end tag split over text nodes"
-                 ("INVALID", out (el "script" [] [text "</scr", text "", text "ipt>"]))
-      val () = checkString "comment in script" ("INVALID", out (el "script" [] [text "<!--<script>"]))
+                 ("<script>&lt;/script&gt;</script>",
+                  out (el "script" [] [text "</scr", text "", text "ipt>"]))
+      val () = checkString "comment in script"
+                 ("<script>&lt;!--&lt;script&gt;</script>", out (el "script" [] [text "<!--<script>"]))
       val () = checkString "comment in style" ("<style><!-- --></style>", out (el "style" [] [text "<!-- -->"]))
       val () = checkString "another end tag"
                  ("<script>'</p>'</script>", out (el "script" [] [text "'</p>'"]))
@@ -127,6 +130,31 @@ struct
       val () = checkString "style in iframe"
                  ("<iframe><style>&lt;/iframe&gt;</style></iframe>",
                   out (el "iframe" [] [el "style" [] [text "</iframe>"]]))
+      (* the inner end tag ends the outer element *)
+      val () = checkString "text after a child of the same name"
+                 ("<xmp><xmp></xmp>&lt;img&gt;</xmp>",
+                  out (el "xmp" [] [el "xmp" [] [], text "<img>"]))
+      val () = checkString "text after a deeper element of the same name"
+                 ("<style><b><style></style></b>&lt;img&gt;</style>",
+                  out (el "style" [] [el "b" [] [el "style" [] []], text "<img>"]))
+      (* a parser ignores the style tag in these *)
+      val () = checkString "style in frameset"
+                 ("<frameset><style>&lt;frame&gt;</style></frameset>",
+                  out (el "frameset" [] [el "style" [] [text "<frame>"]]))
+      val () = checkString "style after frameset"
+                 ("<html><FRAMESET></FRAMESET></html><style>&lt;html&gt;</style>",
+                  renderList [el "html" [] [el "FRAMESET" [] []], el "style" [] [text "<html>"]])
+      val () = checkString "style in a template with col"
+                 ("<template><col><style>&lt;/template&gt;</style></template>",
+                  out (el "template" [] [el "col" [] [], el "style" [] [text "</template>"]]))
+      val () = checkString "style in another template"
+                 ("<template><style>a > b</style><p></p></template>",
+                  out (el "template" [] [el "style" [] [text "a > b"], el "p" [] []]))
+      val () = checkString "style before frameset"
+                 ("<style>a > b</style><frameset></frameset>",
+                  renderList [el "style" [] [text "a > b"], el "frameset" [] []])
+      val () = checkInt "many text nodes in a script"
+                 (200017, size (render (el "script" [] (List.tabulate (100000, fn _ => text "ab")))))
       val () = checkString "script after svg"
                  ("<div><svg></svg><script>a && b</script></div>",
                   out (el "div" [] [el "svg" [] [], el "script" [] [text "a && b"]]))
@@ -137,6 +165,8 @@ struct
       val () = checkString "CR LF" ("<PRE>\n\r\nx</PRE>", out (el "PRE" [] [text "\r\nx"]))
       val () = checkString "after an empty text node"
                  ("<listing>\n\nx</listing>", out (el "listing" [] [text "", text "\nx"]))
+      val () = checkString "after an empty raw node"
+                 ("<pre>\n\nx</pre>", out (el "pre" [] [raw "", text "\nx"]))
       val () = checkString "no leading newline" ("<pre>a\nb</pre>", out (el "pre" [] [text "a\nb"]))
       val () = checkString "newline inside a child element"
                  ("<pre><code>\nx</code></pre>", out (el "pre" [] [el "code" [] [text "\nx"]]))

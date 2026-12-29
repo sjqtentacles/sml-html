@@ -25,7 +25,9 @@ dropped rather than emitted. An invalid *tag* name raises `Html.Invalid`.
 
 Text in `script`, `style` and the other raw text elements is written unescaped,
 because browsers do not decode entities there. Text that contains the element's
-own end tag raises `Html.Invalid`.
+own end tag, and text in the few places where a browser would not read these
+elements that way (such as inside `svg`), is escaped as usual instead; see
+`html.sig`.
 
 ### What is not checked
 
@@ -35,7 +37,8 @@ outside:
 
 - URLs: `href`, `src` and the like accept `javascript:` and `data:`.
 - Event handlers (`onclick`, ...), `style` and `srcdoc` attributes.
-- The text of `script` and `style` elements, which is code.
+- The text of `script` and `style` elements, which is code. Quotes in it are not
+  escaped, so do not paste outside data into a script string.
 
 ## API sketch
 
@@ -85,7 +88,7 @@ make all-tests   # both
 make example     # build + run the demo
 ```
 
-**61 deterministic checks** (incl. XSS escaping vectors), green under both
+**70 deterministic checks** (incl. XSS escaping vectors), green under both
 compilers.
 
 ## Demo
@@ -121,7 +124,7 @@ lib/github.com/sjqtentacles/
     html.{sig,sml}     HTML AST + safe renderer
     sources.mlb sml-html.mlb
   sml-buffer/          vendored dependency (committed)
-test/                  Harness suite (61 checks)
+test/                  Harness suite (70 checks)
 ```
 
 ## License

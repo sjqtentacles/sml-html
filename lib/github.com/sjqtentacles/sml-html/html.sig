@@ -22,8 +22,7 @@ sig
         , attrs : (string * string) list       (* values escaped on render *)
         , children : node list }
 
-  (* Raised by the render functions for a node that has no safe HTML form: an
-     invalid tag name, or text that would end its raw text element. *)
+  (* Raised by the render functions for an invalid tag name. *)
   exception Invalid of string
 
   (* True if the renderer accepts the tag name: an ASCII letter, then letters,
@@ -40,10 +39,15 @@ sig
   (* Render a node (or a list / full document) to a string.
 
      Browsers do not decode entities in script, style, xmp, iframe, noembed and
-     noframes, so `Text` directly inside those is written unescaped. It must not
-     contain the element's end tag ("</script") or, in a script, "<!--"; that
-     raises `Invalid`. Inside svg, math, select, noscript, title, textarea or
-     another raw text element, such text is escaped as usual.
+     noframes, so `Text` directly inside those is written unescaped. Where that
+     could turn it into markup it is escaped as usual, and a browser then shows
+     the entities. This is so for text with the element's end tag ("</script")
+     or, in a script, "<!--"; for a raw text element with element children; inside
+     svg, math, select, noscript, title, textarea or another raw text element;
+     in a template with a col child; and from a frameset on.
+
+     This only keeps text from becoming markup. Text in a script is still code:
+     quotes in it are not escaped.
 
      A newline at the start of the text of pre, textarea or listing is written
      twice, because a browser drops the first one. *)
