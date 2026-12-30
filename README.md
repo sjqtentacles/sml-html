@@ -3,8 +3,8 @@
 [![CI](https://github.com/sjqtentacles/sml-html/actions/workflows/ci.yml/badge.svg)](https://github.com/sjqtentacles/sml-html/actions/workflows/ci.yml)
 
 A small, **safe-by-default** HTML AST and renderer for Standard ML. Text and
-attribute values are escaped automatically; the only way to emit unescaped
-markup is the explicit `Html.raw` node, so XSS holes are opt-in and greppable.
+attribute values are escaped automatically, so data in them cannot become
+markup; the only way to emit unescaped markup is the explicit `Html.raw` node.
 Output is assembled through [`sml-buffer`](https://github.com/sjqtentacles/sml-buffer)
 to avoid O(n^2) string concatenation.
 
@@ -20,8 +20,25 @@ Pure and deterministic; builds and tests identically under **MLton** and
   `raw` constructors, automatic attribute-value escaping, HTML5 void-element
   handling, and `render`/`renderList`/`document`.
 
-Unsafe attribute *names* (containing spaces, event-handler injection, etc.) are
-dropped rather than emitted.
+Attribute *names* with characters other than letters, digits, `-` and `_` are
+dropped rather than emitted. An invalid *tag* name raises `Html.Invalid`.
+
+Text in `script`, `style` and the other raw text elements is written unescaped,
+because browsers do not decode entities there. Text that contains the element's
+own end tag, and text in the few places where a browser would not read these
+elements that way (such as inside `svg`), is escaped as usual instead; see
+`html.sig`.
+
+### What is not checked
+
+Escaping keeps data from becoming markup. It does not judge what a value means,
+so these are written as given and are your job to check when they come from
+outside:
+
+- URLs: `href`, `src` and the like accept `javascript:` and `data:`.
+- Event handlers (`onclick`, ...), `style` and `srcdoc` attributes.
+- The text of `script` and `style` elements, which is code. Quotes in it are not
+  escaped, so do not paste outside data into a script string.
 
 ## API sketch
 
@@ -34,6 +51,8 @@ val isSafeAttrName : string -> bool
 (* Html *)
 datatype node = Text of string | Raw of string
               | Element of { tag : string, attrs : (string*string) list, children : node list }
+exception Invalid of string            (* raised by render, renderList, document *)
+val isValidTag : string -> bool
 val text : string -> node
 val raw  : string -> node
 val el   : string -> (string * string) list -> node list -> node
@@ -69,7 +88,7 @@ make all-tests   # both
 make example     # build + run the demo
 ```
 
-**18 deterministic checks** (incl. XSS escaping vectors), green under both
+**70 deterministic checks** (incl. XSS escaping vectors), green under both
 compilers.
 
 ## Demo
@@ -105,7 +124,7 @@ lib/github.com/sjqtentacles/
     html.{sig,sml}     HTML AST + safe renderer
     sources.mlb sml-html.mlb
   sml-buffer/          vendored dependency (committed)
-test/                  Harness suite (18 checks)
+test/                  Harness suite (70 checks)
 ```
 
 ## License
