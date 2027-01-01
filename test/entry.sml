@@ -1,6 +1,7 @@
 fun runAllSuites () =
   ( Harness.reset ()
   ; HtmlTests.run ()
+  ; HtmlFeatureTests.run ()
   ; Harness.run () )
 
 fun main () =
